@@ -1,7 +1,16 @@
 const attendance = require("./attendance");
 const { settle, expireOffers } = require("./offers");
 const { Server } = require("socket.io");
-module.exports = ({ server, db, run, one, hash, transaction, cookieName }) => {
+module.exports = ({
+  server,
+  db,
+  run,
+  one,
+  hash,
+  transaction,
+  cookieName,
+  cloud = false,
+}) => {
   const io = new Server(server, {
     allowRequest: (req, done) =>
       done(
@@ -52,7 +61,8 @@ module.exports = ({ server, db, run, one, hash, transaction, cookieName }) => {
       socket.disconnect(true);
     }
   });
-  let lastSweep = 0;
+  let lastSweep = 0,
+    nextRenewalCheck = 0;
   const job = require("node-cron").schedule(
     "*/15 * * * * *",
     async () => {
@@ -72,11 +82,15 @@ module.exports = ({ server, db, run, one, hash, transaction, cookieName }) => {
           if (reset.affectedRows) io.emit("sync");
         }
         await expireOffers({ db, run, transaction, io }, now);
-        const due = await run(
-          db,
-          "SELECT s.id,s.bid FROM subscriptions s WHERE s.expires BETWEEN ? AND ? AND NOT EXISTS(SELECT 1 FROM renewals WHERE subscription=s.id) AND NOT EXISTS(SELECT 1 FROM subscriptions later WHERE later.bid=s.bid AND later.id>s.id)",
-          [now, now + 7 * 86400000],
-        );
+        // Renewal notices have a seven-day window. Keep queue deadlines on the fast sweep.
+        const due =
+          now < nextRenewalCheck
+            ? []
+            : await run(
+                db,
+                "SELECT s.id,s.bid FROM subscriptions s WHERE s.expires BETWEEN ? AND ? AND NOT EXISTS(SELECT 1 FROM renewals WHERE subscription=s.id) AND NOT EXISTS(SELECT 1 FROM subscriptions later WHERE later.bid=s.bid AND later.id>s.id)",
+                [now, now + 7 * 86400000],
+              );
         for (const item of due) {
           const owner = await transaction(async (c) => {
             const branch = await one(
@@ -109,6 +123,7 @@ module.exports = ({ server, db, run, one, hash, transaction, cookieName }) => {
           });
           if (owner) io.to("user:" + owner).emit("sync");
         }
+        if (cloud && now >= nextRenewalCheck) nextRenewalCheck = now + 3600000;
         const list = await run(
           db,
           `SELECT t.*,(SELECT predicted FROM forecasts WHERE token=t.id) predicted,s.bid,s.minutes,COALESCE(p.buffer,5) buffer,COALESCE(g.grace,3) grace,

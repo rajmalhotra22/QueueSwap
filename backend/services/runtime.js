@@ -28,14 +28,30 @@ function config(env) {
   const proxy = Number(env.TRUST_PROXY_HOPS || 0);
   if (!Number.isInteger(proxy) || proxy < 0 || proxy > 8)
     throw Error("Invalid proxy hop count");
+  const cloud = url.hostname.endsWith(".tidbcloud.com") || env.QS_CLOUD === "1";
+  if (cloud) {
+    require("./tidb").validate(env);
+    if (env.QS_DIR === ".demo" || env.QS_TEST)
+      throw Error("Invalid cloud mode");
+  }
   const tls = production || env.MYSQL_TLS === "1" || !!env.MYSQL_CA;
   return {
     production,
+    cloud,
     port,
     proxy,
     host: env.HOST || (production ? "0.0.0.0" : "127.0.0.1"),
     database: {
       uri: env.MYSQL_URL,
+      ...(cloud
+        ? {
+            connectionLimit: 4,
+            maxIdle: 1,
+            idleTimeout: 30000,
+            queueLimit: 32,
+            maxPreparedStatements: 128,
+          }
+        : {}),
       enableKeepAlive: true,
       connectTimeout: 10000,
       ...(tls

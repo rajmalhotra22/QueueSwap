@@ -12,6 +12,9 @@
     "db:backup": "node backup.js",
     "db:verify": "node backup.js verify",
     "db:restore-test": "node start.js --restore-test",
+    "cloud:check": "node cloud.js check",
+    "cloud:migrate": "node cloud.js migrate",
+    "cloud:start": "node cloud.js start",
     "db:migrate": "node server.js --migrate"
   },
   "keywords": [],

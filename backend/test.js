@@ -13,10 +13,22 @@ test("isolated MySQL workflow", async (t) => {
     await db.end();
   });
   const workflows = require("./tests/workflows");
+  await t.test(
+    "cloud inspection accepts an empty schema and rejects unrelated tables",
+    async () => {
+      const { inspect } = require("./database/inspect");
+      assert.equal(await inspect(db), 0);
+      const unexpected = {
+        query: async () => [[{ n: "unrelated", t: "BASE TABLE" }]],
+      };
+      await assert.rejects(inspect(unexpected), { code: "ERR_ASSERTION" });
+    },
+  );
   await t.test("populated migration interruption, restart and replay", () =>
     workflows.recovery(db, transaction, run),
   );
   server = await start(5088);
+  assert.equal(await require("./database/inspect").inspect(db), 51);
   const health = await fetch("http://127.0.0.1:5088/healthz");
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: "ok" });
@@ -813,4 +825,29 @@ test("production runtime requires external storage and secure cookies", () => {
   assert.throws(() =>
     config({ ...env, MYSQL_URL: env.MYSQL_URL + "?ssl=false" }),
   );
+});
+
+test("TiDB URLs require TLS, a safe authority and the queueswap database", () => {
+  const config = require("./services/runtime");
+  const url =
+    "mysql://test:p%40ss%3A%25@gateway.ap-southeast-1.test.tidbcloud.com:4000/queueswap";
+  const env = { MYSQL_URL: url, MYSQL_TLS: "1", QS_CLOUD: "1" };
+  const { database } = config(env);
+  assert.equal(database.connectionLimit, 4);
+  assert.equal(database.ssl.verifyIdentity, true);
+  assert.equal(database.ssl.rejectUnauthorized, true);
+  for (const bad of ["p@ss", "bad%zz", "p:ss", "p/ss", ""]) {
+    assert.throws(() =>
+      config({ ...env, MYSQL_URL: url.replace("p%40ss%3A%25", bad) }),
+    );
+  }
+  for (const bad of [
+    "3306/queueswap",
+    "4000/other",
+    "4000/queueswap?ssl=false",
+  ])
+    assert.throws(() =>
+      config({ ...env, MYSQL_URL: url.replace("4000/queueswap", bad) }),
+    );
+  assert.throws(() => config({ ...env, MYSQL_TLS: "0" }));
 });

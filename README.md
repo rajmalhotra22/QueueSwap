@@ -124,3 +124,53 @@ Stop both QA launchers before the optional bounded reliability drill.
 ```sh
 npm --prefix backend run demo -- --qa-web --measure
 ```
+
+## TiDB Cloud Starter and Render
+
+Use Node 22 and the installed backend dependencies. Keep cloud credentials only in
+`backend/.env.cloud` (mode 600), separate from the root Docker configuration.
+The cloud commands explicitly parse this file. They never fall back to local MySQL.
+Use the Singapore endpoint and the full username from the TiDB Connect panel.
+URL-encode the username and password individually once with `encodeURIComponent`.
+Set MYSQL_URL to the private MySQL URI using port 4000 and database queueswap.
+Omit template brackets and URL query options.
+
+```dotenv
+MYSQL_URL=
+MYSQL_TLS=1
+QS_MIGRATIONS=manual
+PORT=5090
+ADMIN_EMAIL=bootstrap@example.invalid
+ADMIN_PASSWORD=
+```
+
+Replace the example fields privately. For the initial migration, set a unique
+administrator password (at least 12 characters, at most 72 UTF-8 bytes).
+Use a database account with schema-wide SELECT, CREATE, INSERT and REFERENCES
+grants for initialization. Run one migration process with no other writers.
+
+```sh
+npm --prefix backend run cloud:check
+npm --prefix backend run cloud:migrate
+npm --prefix backend run cloud:check
+```
+
+The check verifies the TLS session, TiDB version, database, FK checks, a read
+and rollback, direct grants and existing schema. The migration only initializes
+an empty database. It creates the 51 tables, runs migrations 002–013 and
+bootstraps the administrator. A complete schema is checked without changes.
+Partial or unexpected schemas require manual inspection, including after an
+interrupted run because DDL commits independently. Never clear a database to retry.
+Remove bootstrap credentials after success. Use a runtime account with SELECT,
+INSERT, UPDATE and DELETE. To serve locally against the cloud after building
+the frontend, run `npm --prefix backend run cloud:start`. This starts live
+queue tasks against the cloud. Use the isolated local test runner for QA.
+
+For a future Render Docker service use the root Dockerfile, its default command
+and health path `/healthz`. Set `NODE_ENV=production`, `HOST=0.0.0.0`,
+`QS_CLOUD=1`, `MYSQL_TLS=1`, `QS_MIGRATIONS=manual`, `SECURE_COOKIE=1`,
+the private runtime `MYSQL_URL` and `TRUST_PROXY_HOPS=1` for one trusted
+reverse proxy. Verify the proxy path before launch. Let Render supply `PORT`.
+No administrator secrets or cloud file belong in the image or runtime service.
+Keep the spending limit at zero. The pool caps connections, but normal
+health probes, sessions and scheduled reminders still consume database quota.

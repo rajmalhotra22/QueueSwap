@@ -1,11 +1,10 @@
 const attendance = require("./services/attendance");
 const control = require("./services/control");
 const { forecast } = require("./services/forecast");
-require("dotenv").config({ quiet: true });
+if (process.env.QS_CLOUD !== "1") require("dotenv").config({ quiet: true });
 const express = require("express"),
   mysql = require("mysql2/promise"),
   crypto = require("node:crypto"),
-  fs = require("node:fs"),
   path = require("node:path"),
   bcrypt = require("bcrypt"),
   qr = require("qrcode");
@@ -1984,10 +1983,7 @@ app.use((e, req, res, next) => {
     .json({ error: e.status ? e.message : "Database error. Please retry." });
 });
 async function migrate(demo = false) {
-  for (const stmt of fs
-    .readFileSync(path.join(__dirname, "schema.sql"), "utf8")
-    .split(";"))
-    if (stmt.trim()) await db.query(stmt);
+  await require("./database/base")(db);
   if (!(await one(db, "SELECT id FROM users WHERE kind='admin'"))) {
     const pass = process.env.ADMIN_PASSWORD;
     check(pass, "Configure initial administrator", 400);
@@ -2017,7 +2013,7 @@ async function migrate(demo = false) {
   await require("./database/migrate")(db, transaction);
 }
 async function start(port = runtime.port, demo = false) {
-  if (runtime.production || process.env.QS_MIGRATIONS === "manual") {
+  if (runtime.cloud || runtime.production || process.env.QS_MIGRATIONS === "manual") {
     const versions = await run(
       db,
       "SELECT version FROM migrations ORDER BY version",
@@ -2040,6 +2036,7 @@ async function start(port = runtime.port, demo = false) {
     hash,
     transaction,
     cookieName,
+    cloud: runtime.cloud,
   });
   return server;
 }
@@ -2064,7 +2061,9 @@ if (require.main === module) {
     console.error(e.code || "QueueSwap startup or shutdown failed");
     process.exit(1);
   };
-  if (process.argv.includes("--migrate"))
+  if (runtime.cloud && process.argv.includes("--migrate"))
+    fail(Error("Use cloud:migrate"));
+  else if (process.argv.includes("--migrate"))
     migrate()
       .then(() => db.end())
       .catch(fail);

@@ -49,3 +49,7 @@ blob-report/
 .vscode/
 .idea/
 !/.env.docker.example
+*.db
+*.sqlite
+*.sqlite3
+*.sql.bak

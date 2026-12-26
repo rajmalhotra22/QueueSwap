@@ -8,6 +8,7 @@
 !backend/services/*.js
 !backend/database/
 !backend/database/migrate.js
+!backend/database/base.js
 !backend/database/???.sql
 !frontend/
 !frontend/package*.json
@@ -34,3 +35,8 @@
 **/*.bak
 **/*.db
 **/*.dump
+**/*.cer
+**/*.sqlite
+**/*.sqlite3
+**/*.ibd
+**/*.sql.gz
