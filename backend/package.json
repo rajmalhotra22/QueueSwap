@@ -1,0 +1,35 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "test": "node start.js --test",
+    "start": "node start.js",
+    "server": "node server.js",
+    "demo": "node start.js --demo",
+    "test:browser": "QS_BROWSER=1 node start.js --test",
+    "db:backup": "node backup.js",
+    "db:verify": "node backup.js verify",
+    "db:restore-test": "node start.js --restore-test",
+    "db:migrate": "node server.js --migrate"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "express-validator": "^7.3.2",
+    "helmet": "^9.0.0",
+    "mysql-memory-server": "1.18.0",
+    "mysql2": "^3.27.0",
+    "node-cron": "^4.6.0",
+    "pdfkit": "^0.21.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4"
+  }
+}

@@ -1,0 +1,141 @@
+.ops,
+.ops * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.ops {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  margin-block: 14px;
+}
+.ops .opRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+}
+.ops .opRow > *,
+.ops input,
+.ops select {
+  max-width: 100%;
+}
+.ops .opRow label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ops input:not([type="checkbox"]),
+.ops select {
+  width: auto;
+  flex: 1;
+}
+.ops input[type="number"] {
+  width: 100px;
+}
+.ops summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 650;
+}
+.ops .month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  text-align: center;
+}
+.ops .month button {
+  padding: 5px;
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+}
+.ops .outside {
+  opacity: 0.6;
+}
+.ops button[aria-pressed="true"] {
+  background: #08766d;
+  color: white;
+}
+.ops .approved,
+.ops .done {
+  color: #008574;
+}
+.ops .pending,
+.ops .missed {
+  color: #be7105;
+}
+.ops .rejected,
+.ops .cancelled,
+.ops .expired {
+  color: #db475f;
+}
+.ops .month b {
+  background: white;
+  border-radius: 8px;
+  padding: 1px 4px;
+  font-size: 11px;
+}
+.ops .slots {
+  max-height: 220px;
+  overflow: auto;
+  padding: 4px;
+}
+.ops .slots button:disabled {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.opDialog {
+  margin: auto;
+  padding: 22px;
+  width: min(820px, 94vw);
+  max-height: 82dvh;
+  overflow: auto;
+  border: 1px solid #94a3b8;
+  border-radius: 18px;
+  color: inherit;
+  background: white;
+  box-shadow: 0 20px 72px #0003;
+}
+.opDialog::backdrop {
+  background: #0f172a77;
+  backdrop-filter: blur(3px);
+}
+.dark .opDialog {
+  background: #111827;
+  color: white;
+}
+.ops .suggest {
+  width: 100%;
+  justify-content: flex-start;
+  margin-block: 3px;
+  text-align: left;
+}
+@media (max-width: 1120px) {
+  .findBtn span {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .ops .month {
+    gap: 2px;
+  }
+  .ops .month button {
+    padding: 1px;
+    font-size: 12px;
+  }
+  .ops .opRow > * {
+    font-size: 13px;
+  }
+  .shell .tools {
+    gap: 3px;
+  }
+  .shell .tools > button {
+    padding: 5px;
+  }
+  .opDialog {
+    padding: 12px;
+  }
+}

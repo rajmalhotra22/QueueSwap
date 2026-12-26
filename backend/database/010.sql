@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS alert_preferences(
+ uid INT PRIMARY KEY, muted JSON NOT NULL, FOREIGN KEY(uid) REFERENCES users(id)
+);

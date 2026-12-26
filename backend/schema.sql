@@ -1,0 +1,85 @@
+CREATE TABLE IF NOT EXISTS users (
+ id INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(60) NOT NULL, email VARCHAR(190) UNIQUE NOT NULL,
+ pass VARCHAR(100) NOT NULL, kind ENUM('customer','owner','admin') NOT NULL DEFAULT 'customer',
+ created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS sessions (
+ hash CHAR(64) PRIMARY KEY, uid INT NOT NULL, expires BIGINT NOT NULL, FOREIGN KEY(uid) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS businesses (
+ id INT PRIMARY KEY AUTO_INCREMENT, owner INT NOT NULL, name VARCHAR(60) NOT NULL, area VARCHAR(100) NOT NULL,
+ status ENUM('pending','approved','suspended') DEFAULT 'pending', plan VARCHAR(20) DEFAULT 'Free',
+ FOREIGN KEY(owner) REFERENCES users(id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS staff (
+ bid INT, uid INT, PRIMARY KEY(bid,uid), FOREIGN KEY(bid) REFERENCES businesses(id), FOREIGN KEY(uid) REFERENCES users(id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS services (
+ id INT PRIMARY KEY AUTO_INCREMENT, bid INT NOT NULL, name VARCHAR(60) NOT NULL, minutes INT NOT NULL, price INT NOT NULL,
+ desk VARCHAR(30) NOT NULL, opened BOOLEAN DEFAULT TRUE, archived BOOLEAN DEFAULT FALSE, rev INT DEFAULT 0,
+ FOREIGN KEY(bid) REFERENCES businesses(id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS tickets (
+ id INT AUTO_INCREMENT PRIMARY KEY, sid INT NOT NULL, uid INT, name VARCHAR(60), seq INT, state VARCHAR(20),
+ arrived BOOLEAN DEFAULT FALSE, swapped BOOLEAN DEFAULT FALSE, travel INT DEFAULT 15, pin CHAR(24),
+ booked BIGINT, slot BIGINT, called BIGINT, closed BIGINT, fee INT, paid BOOLEAN DEFAULT FALSE,
+ stars INT, review VARCHAR(240), FOREIGN KEY(sid) REFERENCES services(id), FOREIGN KEY(uid) REFERENCES users(id),
+ INDEX(sid,state,seq), INDEX(uid,booked)
+) ENGINE=InnoDB AUTO_INCREMENT=101;
+CREATE TABLE IF NOT EXISTS offers (
+ sid INT PRIMARY KEY, sender INT NOT NULL, recipient INT NOT NULL, expires BIGINT NOT NULL,
+ FOREIGN KEY(sid) REFERENCES services(id), FOREIGN KEY(sender) REFERENCES tickets(id), FOREIGN KEY(recipient) REFERENCES tickets(id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS audit (
+ id INT PRIMARY KEY AUTO_INCREMENT, uid INT, bid INT, sid INT, action VARCHAR(40), token INT, stamp BIGINT,
+ FOREIGN KEY(uid) REFERENCES users(id), INDEX(bid,stamp)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS recovery (
+ uid INT PRIMARY KEY, digest CHAR(64) NOT NULL,
+ FOREIGN KEY(uid) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS preferences (
+ uid INT PRIMARY KEY, disabled BOOLEAN DEFAULT FALSE, buffer INT DEFAULT 5, alerts BOOLEAN DEFAULT TRUE, last_login BIGINT, avatar MEDIUMTEXT,
+ FOREIGN KEY(uid) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS settings (
+ bid INT PRIMARY KEY, category VARCHAR(60), contact VARCHAR(100), opening INT, closing INT, holiday INT, capacity INT, grace INT, swaps INT, logo MEDIUMTEXT,
+ FOREIGN KEY(bid) REFERENCES businesses(id)
+);
+CREATE TABLE IF NOT EXISTS notifications (
+ id INT PRIMARY KEY AUTO_INCREMENT, uid INT NOT NULL, message VARCHAR(200), stamp BIGINT, seen BOOLEAN DEFAULT FALSE,
+ FOREIGN KEY(uid) REFERENCES users(id), INDEX(uid,id)
+);
+CREATE TABLE IF NOT EXISTS favourites (
+ uid INT, bid INT, PRIMARY KEY(uid,bid), FOREIGN KEY(uid) REFERENCES users(id), FOREIGN KEY(bid) REFERENCES businesses(id)
+);
+CREATE TABLE IF NOT EXISTS complaints (
+ id INT PRIMARY KEY AUTO_INCREMENT, uid INT NOT NULL, message VARCHAR(240), resolved BOOLEAN DEFAULT FALSE, stamp BIGINT, FOREIGN KEY(uid) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS swap_requests (
+ id INT PRIMARY KEY AUTO_INCREMENT, sender INT, recipient INT, expires BIGINT, outcome VARCHAR(20), FOREIGN KEY(sender) REFERENCES tickets(id), FOREIGN KEY(recipient) REFERENCES tickets(id), UNIQUE(sender,expires), INDEX(recipient,outcome)
+);
+CREATE TABLE IF NOT EXISTS handling (
+ token INT PRIMARY KEY, started BIGINT, counter VARCHAR(30), mobile VARCHAR(20), approved BOOLEAN DEFAULT FALSE, special BOOLEAN DEFAULT FALSE, FOREIGN KEY(token) REFERENCES tickets(id)
+);
+CREATE TABLE IF NOT EXISTS reminders (
+ token INT, event VARCHAR(30), PRIMARY KEY(token,event), FOREIGN KEY(token) REFERENCES tickets(id)
+);
+CREATE TABLE IF NOT EXISTS overrides (
+ token INT PRIMARY KEY, employee INT NOT NULL, reason VARCHAR(180) NOT NULL, stamp BIGINT NOT NULL,
+ FOREIGN KEY(token) REFERENCES tickets(id), FOREIGN KEY(employee) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS shifts (
+ bid INT, uid INT, desk VARCHAR(30), resting BOOLEAN DEFAULT FALSE, PRIMARY KEY(bid,uid),
+ FOREIGN KEY(bid,uid) REFERENCES staff(bid,uid) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS login_events (
+ id INT PRIMARY KEY AUTO_INCREMENT, uid INT NOT NULL, stamp BIGINT, FOREIGN KEY(uid) REFERENCES users(id), INDEX(uid,id)
+);
+CREATE TABLE IF NOT EXISTS locations (
+ bid INT PRIMARY KEY, latitude DOUBLE NOT NULL, longitude DOUBLE NOT NULL,
+ FOREIGN KEY(bid) REFERENCES businesses(id)
+);
+CREATE TABLE IF NOT EXISTS branch_counts (
+ day_key DATE PRIMARY KEY, active_count INT NOT NULL
+);

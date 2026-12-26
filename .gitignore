@@ -1,0 +1,50 @@
+# Dependencies, builds, package caches and tooling
+node_modules/
+dist/
+build/
+coverage/
+.nyc_output/
+.npm/
+.vite/
+.cache/
+*.tsbuildinfo
+# Local configuration and runtime secrets
+.env
+.env.*
+!.env.example
+credentials.json
+bootstrap.sql
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.credentials
+# Local databases and private records
+.local/
+.demo/
+.qa-*/
+.test/
+mysql-data/
+mysqlmsn/
+datadir/
+backups/
+QueueSwap-Backups/
+*.sql.gz
+*.dump
+*.ibd
+ibdata*
+uploads/
+# QA and local workspaces
+playwright-report/
+test-results/
+screenshots/
+blob-report/
+*.log
+*.tmp
+*.swp
+*.bak
+.DS_Store
+.vscode/
+.idea/
