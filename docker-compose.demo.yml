@@ -1,0 +1,13 @@
+name: queueswap-demo
+services:
+  queueswap-app:
+    command: ["node", "server.js", "--demo"]
+    environment:
+      QS_DIR: .demo
+    ports: !override
+      - "127.0.0.1:5078:5077"
+  queueswap-mysql:
+    volumes:
+      - demo-data:/var/lib/mysql
+volumes:
+  demo-data:

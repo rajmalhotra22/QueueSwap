@@ -2069,7 +2069,7 @@ if (require.main === module) {
       .then(() => db.end())
       .catch(fail);
   else
-    start()
+    start(runtime.port, process.argv.includes("--demo"))
       .then((server) => {
         server.once("error", fail);
         for (const sig of ["SIGTERM", "SIGINT"])

@@ -48,3 +48,4 @@ blob-report/
 .DS_Store
 .vscode/
 .idea/
+!/.env.docker.example

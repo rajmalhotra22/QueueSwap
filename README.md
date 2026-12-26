@@ -22,6 +22,44 @@ Customers can exchange positions by mutual agreement. The server records each de
 | Storage | MySQL Community, mysql2 |
 | Verification | Node test runner, Playwright, Chrome |
 
+## Docker on localhost
+
+Use Docker Desktop with Linux containers or Docker Engine with Compose 2.24.4+ (including Compose v5), a POSIX shell and OpenSSL. Native Apple Silicon builds work without a platform override. Docker downloads Node 22, MySQL 8.4 and npm dependencies on the first build. Run these commands from the repository root.
+
+```sh
+sh docker-init.sh
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+```
+
+Run the initializer only once. It generates independent passwords in the ignored root `.env` with owner-only access and refuses to overwrite an existing file. Compose reads it automatically. If you already have a root `.env`, merge the keys from [.env.docker.example](.env.docker.example) manually using unique random hex passwords. Leave `backend/.env` for npm. Keep the root file private and avoid sharing expanded Compose configuration or container environment dumps.
+
+Once both services are healthy, open [QueueSwap](http://127.0.0.1:5077/) and sign in as `admin@queueswap.local` using `QS_ADMIN_PASSWORD` from the root file. Change it after first login. Express serves the UI, API and Socket.IO on one loopback port. This configuration uses development mode for local HTTP cookies. Keep the production HTTPS, database TLS and migration requirements below for deployment.
+
+| Task | Command |
+|---|---|
+| Start or apply configuration changes | `docker compose up -d` |
+| Rebuild after source changes | `docker compose up -d --build` |
+| Stop | `docker compose stop` |
+| Restart running services | `docker compose restart` |
+| Inspect health | `docker compose ps` |
+| Follow recent logs | `docker compose logs --tail=50 -f` |
+| Check the API | `curl -fsS http://127.0.0.1:5077/healthz` |
+
+MySQL is reachable only on the internal database network. The project’s `mysql-data` volume retains the `queueswap` database across stops and container replacement. Keep the volume and its matching credentials together. The server initializes the schema and replays migrations through 013 on startup. Existing npm databases and backups stay separate.
+
+If port 5077 is busy, set `QS_HTTP_PORT=5090` in the root file, run `docker compose up -d` and use port 5090 in the URLs. If startup stalls, inspect `docker compose logs --tail=50 queueswap-mysql queueswap-app`. Allow time for first initialization. MySQL applies passwords only to an empty data directory. Restore the original credentials if they changed. Editing the bootstrap password also leaves existing administrator accounts unchanged.
+
+### Optional Docker demo
+
+For synthetic data and passwordless role selection, use this development-only project on [port 5078](http://127.0.0.1:5078/). It has its own volume. Keep it on loopback and use synthetic information only.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.demo.yml stop
+```
+
 ## Local setup
 
 The bundled launcher was verified on macOS with Node.js 22 and npm. Install Chrome for browser tests. The first local launch needs network access and disk space for MySQL Community 8.4.9. Use the project directory for all commands.

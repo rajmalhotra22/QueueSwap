@@ -1,0 +1,47 @@
+services:
+  queueswap-app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${QS_HTTP_PORT:-5077}:5077"
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: "5077"
+      SECURE_COOKIE: "0"
+      MYSQL_URL: mysql://qsapp:${QS_DB_PASSWORD:?Run sh docker-init.sh}@queueswap-mysql:3306/queueswap
+      ADMIN_PASSWORD: ${QS_ADMIN_PASSWORD:?Run sh docker-init.sh}
+    depends_on:
+      queueswap-mysql:
+        condition: service_healthy
+    networks: [default, database]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5077/healthz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  queueswap-mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: queueswap
+      MYSQL_USER: qsapp
+      MYSQL_PASSWORD: ${QS_DB_PASSWORD:?Run sh docker-init.sh}
+      MYSQL_ROOT_PASSWORD: ${QS_ROOT_PASSWORD:?Run sh docker-init.sh}
+    networks: [database]
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u qsapp queueswap -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+      start_period: 30s
+
+networks:
+  database:
+    internal: true
+volumes:
+  mysql-data:
