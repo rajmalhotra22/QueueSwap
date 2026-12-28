@@ -149,7 +149,7 @@ input[type="checkbox"] {
   padding: 12px 14px;
   gap: 14px;
 }
-.rail .tabs button:is(.selected, :hover) {
+.rail .tabs button[aria-current="page"] {
   color: white;
   background: #08766d;
 }
@@ -792,7 +792,11 @@ progress {
 .dark .tokenHero a {
   color: #5eead4;
 }
-.dark .rail .tabs button:not(.selected) {
+.rail .tabs button:not([aria-current]):hover {
+  color: white;
+  background: #334155;
+}
+.dark .rail .tabs button:not(.selected, :hover) {
   background: transparent;
 }
 .dark .stage {
@@ -1232,4 +1236,22 @@ aside .toastDismiss {
   padding: 0.25rem;
   min-width: 2rem;
   font-size: 1.15rem;
+}
+
+.shell .opRow label.listFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.shell .opRow .listFilter > span {
+  flex: none;
+  white-space: nowrap;
+}
+.shell .opRow .listFilter > input[type="search"] {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
 }

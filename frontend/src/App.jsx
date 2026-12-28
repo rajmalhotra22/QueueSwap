@@ -339,6 +339,16 @@ function App() {
           detailSet(null);
           return;
         }
+        if (
+          sid &&
+          h.u.role === "customer" &&
+          !h.services.some((s) => s.id === sid)
+        ) {
+          D(null);
+          M("Queue not available");
+          go("Dashboard", 0, true);
+          return;
+        }
         if (!u) {
           const selected = Number(
             params.get("branch") || sessionStorage.branch,

@@ -303,18 +303,28 @@ export function Slots({ s, now, act }) {
       dateStyle: "short",
     }).format(ms);
   const [day, select] = useState(local(now)),
-    [slots, setSlots] = useState([]);
+    [slots, setSlots] = useState([]),
+    [slotError, setSlotError] = useState(false);
   useEffect(() => {
     const ctrl = new AbortController();
-    if (day)
-      fetch("/api/slots/" + s.id + "?date=" + day, { signal: ctrl.signal })
-        .then((r) => r.json())
-        .then((r) =>
-          setSlots(r.slots.filter((x) => x.available).map((x) => x.at)),
-        )
-        .catch(() => {
-          if (!ctrl.signal.aborted) setSlots([]);
-        });
+    if (!day) {
+      setSlots([]);
+      setSlotError(false);
+      return;
+    }
+    fetch("/api/slots/" + s.id + "?date=" + day, { signal: ctrl.signal })
+      .then((r) => {
+        if (!r.ok) throw Error("Slot lookup failed");
+        return r.json();
+      })
+      .then((r) => {
+        if (ctrl.signal.aborted) return;
+        setSlots(r.slots.filter((x) => x.available).map((x) => x.at));
+        setSlotError(false);
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setSlotError(true);
+      });
     return () => ctrl.abort();
   }, [day, s]);
   return (
@@ -333,32 +343,38 @@ export function Slots({ s, now, act }) {
         className="flex gap-2 flex-wrap"
         style={{ maxHeight: 150, overflow: "auto" }}
       >
-        {!slots.length && (
+        {slotError && (
+          <p role="alert">
+            <Text>Unable to load slots. Please retry.</Text>
+          </p>
+        )}
+        {!slotError && !slots.length && (
           <p>
             <Text>{"No available slots."}</Text>
           </p>
         )}
-        {slots.map((slot) => {
-          const time = new Date(slot).toLocaleTimeString([], {
-            timeZone: s.rules.tz,
-            hour: "2-digit",
-            minute: "2-digit",
-          });
-          return (
-            <button
-              key={slot}
-              onClick={() =>
-                confirm(
-                  document.documentElement.lang === "hi"
-                    ? day + " को " + time + " पर बुक करें?"
-                    : "Book " + day + " at " + time + "?",
-                ) && act("reserve", { slot })
-              }
-            >
-              {time}
-            </button>
-          );
-        })}
+        {!slotError &&
+          slots.map((slot) => {
+            const time = new Date(slot).toLocaleTimeString([], {
+              timeZone: s.rules.tz,
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+            return (
+              <button
+                key={slot}
+                onClick={() =>
+                  confirm(
+                    document.documentElement.lang === "hi"
+                      ? day + " को " + time + " पर बुक करें?"
+                      : "Book " + day + " at " + time + "?",
+                  ) && act("reserve", { slot })
+                }
+              >
+                {time}
+              </button>
+            );
+          })}
       </div>
     </>
   );

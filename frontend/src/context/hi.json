@@ -354,6 +354,7 @@
   "records, including": "रिकॉर्ड, इनमें",
   "cancellations. Staffing can change.": "रद्द हुईं। कर्मचारियों की उपलब्धता बदल सकती है।",
   "Available arrivals ·": "उपलब्ध समय ·",
+  "Unable to load slots. Please retry.": "समय लोड नहीं हो सके। फिर से कोशिश करें।",
   "No available slots.": "कोई समय उपलब्ध नहीं।",
   "Last": "पिछले",
   "days": "दिन",

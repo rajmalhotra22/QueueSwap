@@ -1126,8 +1126,8 @@ export function PagedList({ kind, home, children, params = "", empty }) {
   return (
     <>
       <div className="opRow">
-        <label>
-          {t("Filter", "फ़िल्टर")}
+        <label className="listFilter">
+          <span>{t("Filter", "फ़िल्टर")}</span>
           <input
             type="search"
             maxLength={100}

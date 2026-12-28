@@ -1,3 +1,4 @@
+const pagination = require("./pagination");
 const { boundary, rulesFor } = require("./hours");
 function register({ app, run, one, num, check, transaction }) {
   app.get("/api/ledger/:bid", async (req, res) => {
@@ -40,8 +41,9 @@ function register({ app, run, one, num, check, transaction }) {
           c,
           "SELECT i.id,i.token,i.issued,i.total,i.snapshot->>'$.customer' customer,i.snapshot->>'$.service' service,p.method,p.stamp" +
             filters +
-            " ORDER BY i.id DESC LIMIT 10 OFFSET ?",
-          [...args, (page - 1) * 10],
+            " ORDER BY i.id DESC" +
+            pagination(10, (page - 1) * 10),
+          args,
         );
         const credits = await run(
           c,

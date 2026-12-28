@@ -19,6 +19,10 @@ let demoIds,
 const runtime = require("./services/runtime")(process.env);
 const db = mysql.createPool(runtime.database);
 if (runtime.proxy) app.set("trust proxy", runtime.proxy);
+app.use((req, res, next) => {
+  res.set("X-Request-ID", crypto.randomUUID());
+  next();
+});
 let draining = false;
 app.get("/healthz", async (req, res) => {
   res.set("Cache-Control", "no-store");
@@ -1967,7 +1971,27 @@ app.get(/^\/(admin|owner|staff|customer)\/[a-z-]+(?:\/\d+)?\/?$/, (req, res) =>
 );
 app.use(express.static(path.join(__dirname, "../frontend/dist")));
 app.use((e, req, res, next) => {
-  if (res.headersSent) return next(e);
+  if (!e.status) {
+    const route = req.route?.path;
+    const code = /^ER_[A-Z0-9_]+$/.test(e.code) ? e.code : "REQUEST_FAILED";
+    console.error(
+      JSON.stringify({
+        requestId: res.get("X-Request-ID"),
+        route: typeof route === "string" ? route : "unmatched",
+        operation:
+          res.locals.operation || req.method + " " + (route || "request"),
+        code,
+        sqlState: /^[A-Z0-9]{5}$/.test(e.sqlState) ? e.sqlState : null,
+        description:
+          code === "ER_WRONG_ARGUMENTS"
+            ? "Invalid database arguments"
+            : code === "ER_DUP_ENTRY"
+              ? "Duplicate record"
+              : "Request processing failed",
+      }),
+    );
+  }
+  if (res.headersSent) return res.destroy();
   if (e.code === "ER_DUP_ENTRY")
     return res.status(409).json({
       error:
@@ -1977,7 +2001,7 @@ app.use((e, req, res, next) => {
     });
   if (e.type === "entity.parse.failed" || e.type === "entity.too.large")
     return res.status(e.status).json({ error: "Invalid request body" });
-  if (!e.status) console.error(e.code || "Request failed");
+
   res
     .status(e.status || 500)
     .json({ error: e.status ? e.message : "Database error. Please retry." });
@@ -2013,7 +2037,11 @@ async function migrate(demo = false) {
   await require("./database/migrate")(db, transaction);
 }
 async function start(port = runtime.port, demo = false) {
-  if (runtime.cloud || runtime.production || process.env.QS_MIGRATIONS === "manual") {
+  if (
+    runtime.cloud ||
+    runtime.production ||
+    process.env.QS_MIGRATIONS === "manual"
+  ) {
     const versions = await run(
       db,
       "SELECT version FROM migrations ORDER BY version",

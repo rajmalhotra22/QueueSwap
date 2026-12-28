@@ -1,3 +1,4 @@
+const pagination = require("./pagination");
 const { rulesFor, allowed, local, boundary, belowLimit } = require("./hours");
 module.exports = ({ app, db, run, one, check, num, rights, transaction }) => {
   app.get("/api/slots/:id", async (req, res) => {
@@ -186,6 +187,8 @@ module.exports = ({ app, db, run, one, check, num, rights, transaction }) => {
       q = req.query.q || "",
       branch = +req.query.bid || 0;
     check(typeof q === "string" && q.length <= 100, "Invalid filter", 400);
+    if (["Inbox", "Complaints", "Bookings", "PersonalSwaps"].includes(kind))
+      res.locals.operation = "list." + kind;
     const [acl, args] = scope(u);
     let fields,
       source,
@@ -354,8 +357,8 @@ module.exports = ({ app, db, run, one, check, num, rights, transaction }) => {
             source +
             " ORDER BY " +
             order +
-            " LIMIT 10 OFFSET ?",
-          [...args, (page - 1) * 10],
+            pagination(10, (page - 1) * 10),
+          args,
         );
         if (kind === "Bookings" && rows.length) {
           const events = await run(
@@ -437,8 +440,7 @@ module.exports = ({ app, db, run, one, check, num, rights, transaction }) => {
     const from = ` FROM tickets t JOIN services s ON s.id=t.sid JOIN businesses b ON b.id=s.bid LEFT JOIN appointments ap ON ap.token=t.id LEFT JOIN handling h ON h.token=t.id LEFT JOIN allocations a ON a.token=t.id LEFT JOIN counters c ON c.id=a.cid WHERE ${where.join(" AND ")}`;
     const sql = `SELECT COALESCE((SELECT currency FROM branch_currency WHERE bid=b.id),'INR') currency,t.id,t.name,b.id bid,b.name business,b.area,s.id sid,s.name service,c.name counter,t.state,t.slot,t.booked,COALESCE((SELECT (i.total-COALESCE((SELECT SUM(amount) FROM credits WHERE invoice=i.id),0))/100 FROM invoices i WHERE i.token=t.id),t.fee) fee,t.paid,IF(COALESCE(ap.requiresApproval,0)=0 OR h.approved=1,1,0) approved${from} ORDER BY ${sorts[q.sort || "date"]} ${q.dir === "asc" ? "ASC" : "DESC"},t.id DESC`;
     return transaction(async (c) => {
-      const batch = (offset, n) =>
-        run(c, sql + " LIMIT ? OFFSET ?", [...args, n, offset]);
+      const batch = (offset, n) => run(c, sql + pagination(n, offset), args);
       if (q.export === "1") {
         if (["owner", "staff"].includes(u.role)) {
           const branches = await run(

@@ -851,3 +851,25 @@ test("TiDB URLs require TLS, a safe authority and the queueswap database", () =>
     );
   assert.throws(() => config({ ...env, MYSQL_TLS: "0" }));
 });
+
+test("pagination accepts only bounded integers", () => {
+  const pagination = require("./services/pagination");
+  assert.equal(pagination(10, 0), " LIMIT 10 OFFSET 0");
+  assert.equal(pagination(500, 500), " LIMIT 500 OFFSET 500");
+  for (const value of [
+    null,
+    undefined,
+    -1,
+    1.5,
+    Infinity,
+    NaN,
+    "10",
+    "0 OR 1",
+    21474836471,
+  ]) {
+    assert.throws(() => pagination(value, 0), { status: 400 });
+    assert.throws(() => pagination(10, value), { status: 400 });
+  }
+  assert.throws(() => pagination(501, 0));
+  assert.throws(() => pagination(0, 0));
+});
