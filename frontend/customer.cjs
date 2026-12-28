@@ -33,6 +33,22 @@ async function run() {
     const action = (page, op, args) => api(page, "action", { op, ...args });
     const list = (kind, q, page = 1) =>
       api(p, "list/" + kind + "?" + new URLSearchParams({ q, page }));
+    const directory = await api(owner, "home");
+    const branch = directory.businesses.find(
+      (b) => b.owner === directory.u.id && b.status === "approved",
+    );
+    const qr = await owner.request.get(host + "/api/qr/" + branch.id);
+    assert.equal(qr.status(), 200);
+    assert.equal((await qr.body()).subarray(1, 4).toString(), "PNG");
+    await p.goto(host + "/?branch=" + branch.id);
+    const queues = p.getByPlaceholder("Search queues");
+    await queues.waitFor();
+    assert.equal(await queues.inputValue(), branch.name);
+    await p
+      .getByRole("button", { name: "Open", exact: true })
+      .first()
+      .waitFor();
+    assert.equal(new URL(p.url()).pathname, "/customer/explore-businesses");
     await p.goto(host + "/customer/help-centre");
     const button = (name) =>
       p.getByRole("button", { name, exact: true }).first();

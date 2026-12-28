@@ -306,12 +306,21 @@ function App() {
     window.scrollTo(0, 0);
   }
   effect(() => {
-    if (
-      role &&
-      (!route || (["Queue", "Manage"].includes(page) && !(sid || bid)))
-    )
+    if (!role) return;
+    // Resolve a booking link and the fallback route in a single navigation.
+    const selected = Number(params.get("branch") || sessionStorage.branch);
+    delete sessionStorage.branch;
+    if (selected && role === "customer") {
+      const place = home.businesses.find((b) => b.id === selected);
+      if (place) {
+        go("Explore", 0, true);
+        F(place.name);
+        return;
+      }
+    }
+    if (!route || (["Queue", "Manage"].includes(page) && !(sid || bid)))
       go("Dashboard", 0, true);
-  }, [role, location.pathname]);
+  }, [role, location.pathname, location.search]);
   effect(() => {
     C("");
     D(null);
@@ -348,17 +357,6 @@ function App() {
           M("Queue not available");
           go("Dashboard", 0, true);
           return;
-        }
-        if (!u) {
-          const selected = Number(
-            params.get("branch") || sessionStorage.branch,
-          );
-          delete sessionStorage.branch;
-          const place = h.businesses.find((b) => b.id === selected);
-          if (place && h.u.role === "customer") {
-            navigate("/customer/explore-businesses", { replace: true });
-            F(place.name);
-          }
         }
         const end =
           range.date && page === "Insights"
