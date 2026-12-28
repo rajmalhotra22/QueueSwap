@@ -9,7 +9,7 @@ const out = fs.mkdtempSync(
   path.join(require("node:os").tmpdir(), "queueswap-"),
 );
 const widths = [
-  320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280, 1366, 1440, 1920,
+  320, 360, 375, 390, 414, 430, 480, 768, 820, 1024, 1280, 1366, 1440, 1920,
 ];
 const failures = new Set(),
   actions = {};
@@ -83,7 +83,7 @@ function inspect() {
 async function run() {
   console.log(out);
   const browser = await engines[engine].launch(
-    engine === "chromium" ? { channel: "chrome" } : {},
+    engine === "chromium" && !process.env.QS_BUNDLED ? { channel: "chrome" } : {},
   );
   try {
     await Promise.all(

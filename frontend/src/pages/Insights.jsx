@@ -130,10 +130,22 @@ export default function Insights({ home, w, range, setRange }) {
     (r) => allowed.has(r.bid) && (!bid || r.bid === +bid),
   );
   const zones = new Map(list.map((b) => [b.id, b.rules.tz]));
-  const day = (r, ms = r.booked) =>
-    new Date(ms).toLocaleDateString("sv-SE", { timeZone: zones.get(r.bid) });
+  // Reuse the same branch-local calendar across every chart in this render.
+  const clocks = new Map();
+  const now = Date.now();
+  for (const timeZone of new Set(zones.values())) {
+    const date = new Intl.DateTimeFormat("sv-SE", { timeZone });
+    const hour = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit" });
+    clocks.set(timeZone, { date, hour, today: date.format(now) });
+  }
+  const clock = (r) => clocks.get(zones.get(r.bid));
+  const dates = new Map();
+  const day = (r) => {
+    if (!dates.has(r)) dates.set(r, clock(r).date.format(new Date(r.booked)));
+    return dates.get(r);
+  };
   const rows = selected.filter((r) => {
-    const end = range.date || day(r, Date.now());
+    const end = range.date || clock(r).today;
     const diff = (Date.parse(end) - Date.parse(day(r))) / 86400000;
     return diff >= 0 && diff < range.days;
   });
@@ -156,7 +168,7 @@ export default function Insights({ home, w, range, setRange }) {
           Staff: w.users.filter((x) => x.team).length,
         }
       : {}),
-    "Tokens today": rows.filter((r) => day(r) === day(r, Date.now())).length,
+    "Tokens today": rows.filter((r) => day(r) === clock(r).today).length,
     "Active queues": home.services.filter(
       (s) => allowed.has(s.bid) && (!bid || s.bid === +bid) && s.waiting,
     ).length,
@@ -287,12 +299,7 @@ export default function Insights({ home, w, range, setRange }) {
         />
         <Chart
           title="Peak hours"
-          items={group(rows, (r) =>
-            new Date(r.booked).toLocaleTimeString("en-GB", {
-              timeZone: zones.get(r.bid),
-              hour: "2-digit",
-            }),
-          )}
+          items={group(rows, (r) => clock(r).hour.format(new Date(r.booked)))}
         />
         <Chart title="Token status" pie items={group(rows, (r) => r.state)} />
         <Chart title="Weekly visits" items={group(rows, week)} />

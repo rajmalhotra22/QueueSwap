@@ -303,7 +303,7 @@ export function Slots({ s, now, act }) {
       dateStyle: "short",
     }).format(ms);
   const [day, select] = useState(local(now)),
-    [slots, setSlots] = useState([]),
+    [slots, setSlots] = useState(null),
     [slotError, setSlotError] = useState(false);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -312,6 +312,8 @@ export function Slots({ s, now, act }) {
       setSlotError(false);
       return;
     }
+    setSlots(null);
+    setSlotError(false);
     fetch("/api/slots/" + s.id + "?date=" + day, { signal: ctrl.signal })
       .then((r) => {
         if (!r.ok) throw Error("Slot lookup failed");
@@ -348,13 +350,14 @@ export function Slots({ s, now, act }) {
             <Text>Unable to load slots. Please retry.</Text>
           </p>
         )}
-        {!slotError && !slots.length && (
+        {!slotError && slots === null && <p role="status">…</p>}
+        {!slotError && slots?.length === 0 && (
           <p>
             <Text>{"No available slots."}</Text>
           </p>
         )}
         {!slotError &&
-          slots.map((slot) => {
+          slots?.map((slot) => {
             const time = new Date(slot).toLocaleTimeString([], {
               timeZone: s.rules.tz,
               hour: "2-digit",

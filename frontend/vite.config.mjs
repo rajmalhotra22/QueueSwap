@@ -10,11 +10,12 @@ export default {
       name: "queueswap-worker-version",
       writeBundle(options, bundle) {
         const path = options.dir + "/sw.js";
-        const hash = createHash("sha256")
+        const digest = createHash("sha256")
           .update(Object.keys(bundle).sort().join("|"))
-          .update(fs.readFileSync(path))
-          .digest("hex")
-          .slice(0, 16);
+          .update(fs.readFileSync(path));
+        for (const asset of ["offline.html", "retry.js", "manifest.webmanifest", "icon192.png", "icon512.png"])
+          digest.update(fs.readFileSync(options.dir + "/" + asset));
+        const hash = digest.digest("hex").slice(0, 16);
         fs.writeFileSync(
           path,
           fs

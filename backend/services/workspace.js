@@ -119,7 +119,8 @@ WHERE (b.owner=? OR ? OR EXISTS(SELECT 1 FROM staff f WHERE f.uid=? AND f.bid=b.
         for (const branch of await run(
           db,
           `SELECT b.id,p.terms FROM businesses b
-          LEFT JOIN subscriptions sub ON sub.id=(SELECT MAX(s.id) FROM subscriptions s WHERE s.bid=b.id)
+          LEFT JOIN (SELECT bid,MAX(id) latest_id FROM subscriptions GROUP BY bid) latest ON latest.bid=b.id
+          LEFT JOIN subscriptions sub ON sub.id=latest.latest_id
           LEFT JOIN plans p ON p.name=IF(sub.expires<=?,'Free',b.plan)
           WHERE b.owner=?`,
           [Date.now(), id],

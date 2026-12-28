@@ -119,7 +119,7 @@ module.exports = ({ app, db, run, one, check, num, rights, transaction }) => {
     const find = (cols, join, expr) =>
       run(
         db,
-        `SELECT DISTINCT ${cols} FROM businesses b ${join} WHERE ${visibility} AND ${expr} LIKE ? LIMIT 8`,
+        `SELECT DISTINCT ${cols} FROM businesses b ${join} WHERE ${visibility} AND LOWER(${expr}) LIKE LOWER(?) LIMIT 8`,
         [...(publicOnly ? [] : args), like],
       );
     const results = await Promise.all([
@@ -147,7 +147,7 @@ module.exports = ({ app, db, run, one, check, num, rights, transaction }) => {
           ),
       run(
         db,
-        `SELECT t.id,s.id sid,b.id bid,t.slot,t.paid,CONCAT('A',t.id,' · ',t.name,' · ',s.name) label FROM tickets t JOIN services s ON s.id=t.sid JOIN businesses b ON b.id=s.bid WHERE ${acl} AND CONCAT_WS(' ',t.name,CONCAT('A',t.id),IF(t.paid,CONCAT('INV-',t.id),''),IF(t.slot,'Appointment','')) LIKE ? ORDER BY t.id DESC LIMIT 20`,
+        `SELECT t.id,s.id sid,b.id bid,t.slot,t.paid,CONCAT('A',t.id,' · ',t.name,' · ',s.name) label FROM tickets t JOIN services s ON s.id=t.sid JOIN businesses b ON b.id=s.bid WHERE ${acl} AND LOWER(CONCAT_WS(' ',t.name,CONCAT('A',t.id),IF(t.paid,CONCAT('INV-',t.id),''),IF(t.slot,'Appointment',''))) LIKE LOWER(?) ORDER BY t.id DESC LIMIT 20`,
         [...args, like],
       ),
       publicOnly
@@ -339,7 +339,7 @@ module.exports = ({ app, db, run, one, check, num, rights, transaction }) => {
       }
     }
     if (q) {
-      source += " AND CONCAT_WS(' '," + search + ") LIKE ?";
+      source += " AND LOWER(CONCAT_WS(' '," + search + ")) LIKE LOWER(?)";
       args.push("%" + q + "%");
     }
     res.json(
@@ -422,7 +422,7 @@ module.exports = ({ app, db, run, one, check, num, rights, transaction }) => {
     if (q.q) {
       check(typeof q.q === "string" && q.q.length <= 80, "Invalid name", 400);
       add(
-        "CONCAT_WS(' ',t.name,b.name,b.area,s.name,CONCAT('A',t.id)) LIKE ?",
+        "LOWER(CONCAT_WS(' ',t.name,b.name,b.area,s.name,CONCAT('A',t.id))) LIKE LOWER(?)",
         "%" + q.q + "%",
       );
     }

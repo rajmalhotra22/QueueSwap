@@ -340,7 +340,8 @@ function App() {
       busy = true;
       try {
         const h = await api("home");
-        if (!active) return;
+        // A sync during this request may already have revoked access.
+        if (!active || queued) return;
         set(h);
         if (u && (u.id !== h.u.id || u.role !== h.u.role)) {
           W(null);
@@ -1476,6 +1477,32 @@ function Manage({ home, b, services, d, act }) {
     </>
   );
 }
+function ScheduleArrival({ s, now, act }) {
+  const [open, setOpen] = state(false);
+  return (
+    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <CalendarDays />
+        <Text>{"Schedule arrival"}</Text>
+      </summary>
+      <p>
+        <Text>
+          {
+            "Reserve a check-in time within 30 days. Join the live line from 10 minutes before arrival. Service time may vary."
+          }
+        </Text>
+      </p>
+      {open && <Slots {...{ s, now, act }} />}
+      <Form
+        fields={[
+          ["slot", "Arrival (local time)", "datetime-local"],
+        ]}
+        label="Reserve"
+        submit={(v) => act("reserve", v)}
+      />
+    </details>
+  );
+}
 function Queue({ home, d, act, u }) {
   const { s, staff, offer: o, reserved } = d;
   const hindi = React.useContext(Hindi);
@@ -2018,27 +2045,7 @@ function Queue({ home, d, act, u }) {
                       submit={(v) => act("join", v)}
                       label="Join queue"
                     />
-                    <details>
-                      <summary>
-                        <CalendarDays />
-                        <Text>{"Schedule arrival"}</Text>
-                      </summary>
-                      <p>
-                        <Text>
-                          {
-                            "Reserve a check-in time within 30 days. Join the live line from 10 minutes before arrival. Service time may vary."
-                          }
-                        </Text>
-                      </p>
-                      <Slots {...{ s, now, act }} />
-                      <Form
-                        fields={[
-                          ["slot", "Arrival (local time)", "datetime-local"],
-                        ]}
-                        label="Reserve"
-                        submit={(v) => act("reserve", v)}
-                      />
-                    </details>
+                    <ScheduleArrival key={s.id} {...{ s, now, act }} />
                   </>
                 ) : (
                   <p>

@@ -101,8 +101,17 @@ module.exports = async (db) => {
     await click(o, "Pause bookings");
     await click(o, "Resume");
     await visible(o, "Intake · Window 1 · Open");
+    const redundant = [];
+    const watch = (r) => {
+      if (r.url().includes("/api/list/Swaps?")) redundant.push(r.url());
+    };
+    c.on("request", watch);
+    await c.reload();
+    await c.getByText("Swap requests", { exact: true }).first().waitFor();
     await fill(o, "Add staff", { email: "reception@example.invalid" });
     await visible(c, "Waiting for a counter assignment");
+    c.off("request", watch);
+    assert.deepEqual(redundant, []);
     await o.getByLabel("Assign counter").selectOption("Window 1");
     await visible(c, "Ready for a visitor");
     console.log("Approval, service, staff promotion and assignment passed");
@@ -417,7 +426,39 @@ module.exports = async (db) => {
     await click(a, "Explore Businesses");
     await a.getByPlaceholder("Search queues").fill("Clinic West");
     await click(a, "Open");
+    const arrivals = a.locator("details").filter({ hasText: "Schedule arrival" }).last();
+    const dateInput = arrivals.locator('input[type="date"]');
+    await arrivals.waitFor();
+    assert.equal(await dateInput.count(), 0);
     await a.getByText("Schedule arrival").click();
+    const date = await dateInput.getAttribute("max");
+    // Delay delivery of real responses so the loading state is observable.
+    await a.evaluate(() => {
+      const original = window.fetch;
+      const gate = new Promise((resolve) => {
+        window.releaseSlots = () => {
+          window.fetch = original;
+          resolve();
+        };
+      });
+      window.fetch = async (...args) => {
+        const response = await original(...args);
+        if (response.url.includes("/api/slots/")) await gate;
+        return response;
+      };
+    });
+    try {
+      const pending = a.waitForResponse((r) =>
+        r.url().includes("/api/slots/") && r.url().endsWith("date=" + date),
+      );
+      await dateInput.fill(date);
+      assert.equal((await pending).status(), 200);
+      await arrivals.locator('[role="status"]').waitFor();
+      assert.equal(await arrivals.getByText("No available slots.").count(), 0);
+      assert.equal(await arrivals.locator("div.flex.gap-2.flex-wrap > button").count(), 0);
+    } finally {
+      await a.evaluate(() => window.releaseSlots());
+    }
     const localTime = (minutes) => {
       const date = new Date(Date.now() + minutes * 60000);
       return new Date(+date - date.getTimezoneOffset() * 60000)

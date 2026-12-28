@@ -139,7 +139,9 @@ export default function Workspace(props) {
   const swaps = (
     <Table
       title="Swap requests"
-      remote="Swaps"
+      // The workspace already establishes an empty personal history. Avoid
+      // queuing a role-specific fetch while a customer is promoted to staff.
+      remote={customer && page === "Dashboard" && !w.swaps.length ? null : "Swaps"}
       refresh={home}
       params={"bid=" + selected}
       rows={customer ? w.swaps : w.requests.filter(includes)}

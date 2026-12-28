@@ -37,7 +37,7 @@ async function report(run, db, bid, start, end) {
   const events = await run(
     db,
     `SELECT d.name,h.cid,h.stamp,h.available,
-    LEAD(h.stamp) OVER(PARTITION BY h.cid ORDER BY h.stamp,h.id) AS until
+    LEAD(h.stamp) OVER(PARTITION BY h.cid ORDER BY h.stamp,h.id) AS \`until\`
     FROM counters d JOIN counter_history h ON h.cid=d.id WHERE d.bid=? AND h.stamp<?
     AND (h.stamp>=? OR h.id=(SELECT id FROM counter_history WHERE cid=d.id AND stamp<? ORDER BY stamp DESC,id DESC LIMIT 1))`,
     [bid, end, start, start],

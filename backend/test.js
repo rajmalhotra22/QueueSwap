@@ -27,7 +27,13 @@ test("isolated MySQL workflow", async (t) => {
   await t.test("populated migration interruption, restart and replay", () =>
     workflows.recovery(db, transaction, run),
   );
-  server = await start(5088);
+  async function listen() {
+    const instance = await start(5088);
+    // Never send test requests to another process already using this port.
+    if (!instance.listening) await require("node:events").once(instance, "listening");
+    return instance;
+  }
+  server = await listen();
   assert.equal(await require("./database/inspect").inspect(db), 51);
   const health = await fetch("http://127.0.0.1:5088/healthz");
   assert.equal(health.status, 200);
@@ -86,6 +92,13 @@ test("isolated MySQL workflow", async (t) => {
   });
   await a("action", { op: "status", bid, status: "approved" }, 403);
   await admin("action", { op: "status", bid, status: "approved" });
+  await t.test("owner and admin reports and mixed-case directory search", async () => {
+    const owner = await o("workspace?role=owner&report=1");
+    assert.equal(typeof owner.permissions[bid].analytics, "boolean");
+    const platform = await admin("workspace?role=admin&report=1");
+    assert.ok(Number.isFinite(Number(platform.summary.cash)));
+    assert.ok((await a("search?q=sTuDiO")).some((row) => row.bid === bid));
+  });
   await o("action", { op: "invite", bid, email: "3@demo.local" });
   const { sid } = await o("action", {
     op: "service",
@@ -302,7 +315,7 @@ test("isolated MySQL workflow", async (t) => {
         resumed - 3600000,
         x.id,
       ]);
-      server = await start(5088);
+      server = await listen();
       for (let i = 0; i < 100; i++) {
         const [ticket] = await run(
           db,
@@ -652,6 +665,21 @@ test("isolated MySQL workflow", async (t) => {
       await o("action", { op: "policy", bid, ...policy, currency: "GBP" }, 409);
     },
   );
+  await t.test("customer filters preserve Unicode, pagination and account scope", async () => {
+    const uid = (await a("home")).u.id;
+    for (const [kind, table] of [["Inbox", "notifications"], ["Complaints", "complaints"]]) {
+      const values = Array.from({ length: 101 }, (_, i) => [uid, "मदद CaseTest " + i, Date.now()]);
+      await db.query("INSERT INTO " + table + " (uid,message,stamp) VALUES ?", [values]);
+      const path = "list/" + kind + "?page=11&q=" + encodeURIComponent("मदद casetest");
+      const result = await a(path);
+      assert.equal(Number(result.total), 101);
+      assert.equal(result.rows.length, 1);
+      assert.equal(Number((await b(path)).total), 0);
+    }
+    assert.ok(Array.isArray(await require("./services/availability").report(
+      run, db, bid, 0, Date.now(),
+    )));
+  });
   const { code } = await b("action", { op: "recovery", old: testPassword });
   const creds = {
     action: "recover",
